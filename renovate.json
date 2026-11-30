@@ -2,5 +2,14 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Lock PostgreSQL to match production VPC (PostgreSQL 16)",
+      "matchPackageNames": ["postgres", "docker.io/library/postgres"],
+      "allowedVersions": "<17.0.0",
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
   ]
 }
