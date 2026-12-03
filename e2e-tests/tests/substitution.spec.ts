@@ -86,10 +86,11 @@ test.describe("Substitution and Empty Spots", () => {
 
     await emptySlot.getByRole("button").click();
     await expect(page.getByTestId("player-select-dialog")).toBeVisible();
-    await page
+    const player1Option = page
       .getByTestId("player-select-dialog")
-      .getByText(player1Name)
-      .click();
+      .getByRole("button", { name: new RegExp(player1Name) });
+    await expect(player1Option).toBeVisible();
+    await player1Option.click();
 
     await expect(
       homeTeamSection
@@ -108,10 +109,11 @@ test.describe("Substitution and Empty Spots", () => {
       .filter({ hasText: player1Name });
     await player1Row.getByTestId("sub-button").click();
     await expect(page.getByTestId("player-select-dialog")).toBeVisible();
-    await page
+    const player2Option = page
       .getByTestId("player-select-dialog")
-      .getByText(player2Name)
-      .click();
+      .getByRole("button", { name: new RegExp(player2Name) });
+    await expect(player2Option).toBeVisible();
+    await player2Option.click();
 
     const player2Row = homeTeamSection
       .getByTestId("player-row")
@@ -141,10 +143,11 @@ test.describe("Substitution and Empty Spots", () => {
     );
     await player2Row.getByTestId("sub-button").click();
     await expect(page.getByTestId("player-select-dialog")).toBeVisible();
-    await page
+    const player1ReturnOption = page
       .getByTestId("player-select-dialog")
-      .getByText(player1Name)
-      .click();
+      .getByRole("button", { name: new RegExp(player1Name) });
+    await expect(player1ReturnOption).toBeVisible();
+    await player1ReturnOption.click();
     await replaceDashPromise;
 
 
