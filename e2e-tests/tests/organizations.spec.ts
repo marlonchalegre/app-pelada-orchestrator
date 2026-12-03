@@ -311,7 +311,7 @@ test.describe("Organization Management", () => {
 
     await page.getByTestId("close-attendance-button").click();
     await page.getByTestId("confirm-close-attendance-button").click();
-    await expect(page).toHaveURL(/\/peladas\/[^\/]+$/);
+    await expect(page).toHaveURL(/\/peladas\/[^\/]+\/format/);
 
     await playerPage.goto(page.url());
     await expect(

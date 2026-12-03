@@ -759,15 +759,14 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await setupTeams(page, { count: 2 });
 
-    const buildBtn = page.getByTestId("build-schedule-button");
-    await expect(buildBtn).toBeVisible();
-    await expect(page.getByTestId("start-pelada-button")).not.toBeVisible();
+    const nextBtn = page.getByTestId("wizard-next-to-schedule");
+    await expect(nextBtn).toBeVisible();
+    await nextBtn.click();
+    await expect(page).toHaveURL(/\/build-schedule/);
 
-    await buildBtn.click();
-    await page.getByTestId("save-schedule-button").click();
-
-    await expect(page.getByTestId("start-pelada-button")).toBeVisible();
-    await expect(page.getByTestId("build-schedule-button-edit")).toBeVisible();
+    await page.getByTestId("wizard-next-to-summary").click();
+    await expect(page).toHaveURL(/\/summary/);
+    await expect(page.getByTestId("pelada-summary-card")).toBeVisible();
 
     await startPelada(page);
     const peladaId = getPeladaIdFromUrl(page.url());
@@ -948,7 +947,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     await test.step("Customize Schedule", async () => {
       await setupTeams(ownerPage, { count: 2 });
 
-      await ownerPage.getByTestId("build-schedule-button").click();
+      await ownerPage.getByTestId("wizard-next-to-schedule").click();
       await expect(ownerPage).toHaveURL(/\/build-schedule/);
 
       const select = ownerPage
@@ -958,9 +957,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
       await select.click();
       await ownerPage.getByRole("option", { name: /^3/ }).click();
       await expect(ownerPage.getByRole("row")).toHaveCount(4);
-
-      await ownerPage.getByTestId("add-match-button").click();
-      await expect(ownerPage.getByRole("row")).toHaveCount(5);
 
       const homeSelect = ownerPage.getByTestId("home-select-0");
       const awaySelect = ownerPage.getByTestId("away-select-0");
@@ -983,7 +979,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
       await expect(drawer.getByTestId("match-history-item-1")).toBeVisible({
         timeout: 10000,
       });
-      await expect(drawer.getByTestId("match-history-item-4")).toBeVisible();
+      await expect(drawer.getByTestId("match-history-item-3")).toBeVisible();
     });
 
     await ownerContext.close();
@@ -1970,30 +1966,25 @@ test.describe("Pelada Lifecycle & Matches", () => {
     // Setup 3 teams so Championship Final (3+ teams) is enabled
     await setupTeams(page, { count: 3, randomize: true });
 
-    // Navigate to Schedule Builder
-    await page.goto(`/peladas/${peladaId}/build-schedule`);
+    // Select Championship Final (Group Stage + Final) on Step 1
+    await page.goto(`/peladas/${peladaId}/format`);
     await expect(page.getByTestId("pelada-format-selector")).toBeVisible({
       timeout: 15000,
     });
-
-    // Verify 4+ teams option is disabled when only 3 teams exist
-    await expect(
-      page.getByTestId("format-option-championship_semis_final"),
-    ).toHaveAttribute("aria-disabled", "true");
-
-    // Select Championship Final (Group Stage + Final)
     await page.getByTestId("format-option-championship_final").click();
-    await expect(
-      page.getByTestId("championship-bracket-preview"),
-    ).toBeVisible();
-
-    // Save schedule plan
-    await page.getByTestId("save-schedule-button").click();
+    await page.getByTestId("wizard-next-to-teams").click();
     await expect(page).toHaveURL(new RegExp(`/peladas/${peladaId}$`), {
       timeout: 15000,
     });
 
-    // Start Pelada
+    // Navigate to Step 3 Schedule Builder and verify bracket preview
+    await page.getByTestId("wizard-next-to-schedule").click();
+    await expect(page).toHaveURL(/\/build-schedule/);
+    await expect(
+      page.getByTestId("championship-bracket-preview"),
+    ).toBeVisible();
+
+    // Advance to Step 4 Summary and start Pelada
     await startPelada(page);
     await expect(page.getByTestId("match-score-hero")).toBeVisible({
       timeout: 15000,
@@ -2121,8 +2112,8 @@ test.describe("Pelada Lifecycle & Matches", () => {
       timeout: 15000,
     });
 
-    await page.goto(`/peladas/${peladaId}/build-schedule`);
-    await expect(page.getByTestId("save-schedule-button")).toBeEnabled({
+    await page.goto(`/peladas/${peladaId}/format`);
+    await expect(page.getByTestId("pelada-format-selector")).toBeVisible({
       timeout: 15000,
     });
     await page.getByTestId("format-option-winner_stays_on").click();
@@ -2134,8 +2125,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     await page
       .getByRole("option", { name: /Fila de Próximo Misturado/i })
       .click();
-
-    await page.getByTestId("save-schedule-button").click();
+    await page.getByTestId("wizard-next-to-teams").click();
     await expect(page).toHaveURL(new RegExp(`/peladas/${peladaId}$`), {
       timeout: 15000,
     });

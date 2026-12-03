@@ -472,14 +472,22 @@ export async function confirmAndCloseAttendance(page: Page): Promise<void> {
     .or(page.getByTestId("attendance-card-confirm"))
     .first()
     .click();
-  await page.getByTestId("close-attendance-button").click();
-  await page.getByTestId("confirm-close-attendance-button").click();
+  await closeAttendance(page);
 }
 
 /** Close attendance without confirming (for tests that don't need the owner confirmed). */
 export async function closeAttendance(page: Page): Promise<void> {
   await page.getByTestId("close-attendance-button").click();
   await page.getByTestId("confirm-close-attendance-button").click();
+  const nextToTeamsBtn = page.getByTestId("wizard-next-to-teams");
+  const teamsViewBtn = page.getByTestId("wizard-next-to-schedule");
+  await expect(nextToTeamsBtn.or(teamsViewBtn).first()).toBeVisible({
+    timeout: 15000,
+  });
+  if (await nextToTeamsBtn.isVisible()) {
+    await nextToTeamsBtn.click();
+  }
+  await expect(page).toHaveURL(/\/peladas\/[^\/]+$/, { timeout: 15000 });
 }
 /** Batch-confirm players and close attendance via API. */
 export async function confirmAndCloseAttendanceViaApi(
@@ -530,12 +538,16 @@ export async function setupTeams(
   const { count = 2, playersPerTeam, randomize = false } = options;
 
   // Use the placeholder button to create teams
+  const initialCount = await page.getByTestId("team-card-name").count();
   for (let i = 0; i < count; i++) {
     await page
       .getByText(/Adicionar Time|Add Team/i)
       .first()
       .click();
-    await page.waitForTimeout(300);
+    await expect(page.getByTestId("team-card-name")).toHaveCount(
+      initialCount + i + 1,
+      { timeout: 10000 },
+    );
   }
 
   if (playersPerTeam) {
@@ -583,8 +595,7 @@ export async function setupTeams(
 }
 
 export async function buildAndUseSchedule(page: Page) {
-  await page.getByTestId("build-schedule-button").click();
-  await page.getByTestId("add-match-button").click();
+  await page.getByTestId("wizard-next-to-schedule").click();
   await expect(page.locator("tbody tr").first()).toBeVisible({
     timeout: 15000,
   });
@@ -596,11 +607,27 @@ export async function buildAndUseSchedule(page: Page) {
 }
 
 export async function startPelada(page: Page) {
+  if (!page.url().includes("/build-schedule") && !page.url().includes("/summary")) {
+    const nextBtn = page.getByTestId("wizard-next-to-schedule");
+    await expect(nextBtn).toBeVisible({ timeout: 15000 });
+    await nextBtn.click();
+    await expect(page).toHaveURL(/\/peladas\/[^\/]+\/build-schedule/, {
+      timeout: 15000,
+    });
+  }
+  if (page.url().includes("/build-schedule")) {
+    const nextSummaryBtn = page.getByTestId("wizard-next-to-summary");
+    await expect(nextSummaryBtn).toBeVisible({ timeout: 15000 });
+    await expect(nextSummaryBtn).toBeEnabled({ timeout: 15000 });
+    await nextSummaryBtn.click();
+    await expect(page).toHaveURL(/\/peladas\/[^\/]+\/summary/, {
+      timeout: 15000,
+    });
+  }
   const startBtn = page.getByTestId("start-pelada-button");
-  await expect(startBtn).toBeVisible({ timeout: 10000 });
-  await expect(startBtn).toBeEnabled({ timeout: 10000 });
+  await expect(startBtn).toBeVisible({ timeout: 15000 });
+  await expect(startBtn).toBeEnabled({ timeout: 15000 });
   await startBtn.click();
-  await page.getByRole("button", { name: /Confirmar|Confirm/i }).click();
   await expect(page).toHaveURL(/\/peladas\/[^\/]+\/matches/, {
     timeout: 15000,
   });
