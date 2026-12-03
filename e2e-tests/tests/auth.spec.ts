@@ -245,7 +245,12 @@ test.describe("Auth & Profile", () => {
     await registerUser(page, resetUser);
 
     await visible(page, "user-settings-button").click();
+    const logoutPromise = page.waitForResponse(
+      (response) =>
+        response.url().includes("/auth/logout") && response.status() === 200,
+    );
     await visible(page, "logout-menu-item").click();
+    await logoutPromise;
     await expect(page).toHaveURL("/");
 
     await page.goto("/login");
