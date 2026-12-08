@@ -525,10 +525,8 @@ test.describe("Global Admin Panel & Block Systems", () => {
         globalAdminPage.locator("tr").filter({ hasText: regularUser.name }),
       ).toBeHidden();
 
-      // Verify regular user cannot log in anymore
+      // Verify deleted user's session is automatically invalidated and redirected to /
       await regularPage.goto("/home");
-      await visible(regularPage, "user-settings-button").click();
-      await visible(regularPage, "logout-menu-item").click();
       await expect(regularPage).toHaveURL("/");
 
       await regularPage.goto("/login");
