@@ -70,3 +70,5 @@ version.json
 
 # Scratch
 api-peladaapp/scratch/
+.agents
+skills-lock.json
