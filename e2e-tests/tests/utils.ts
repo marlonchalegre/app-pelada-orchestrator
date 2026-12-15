@@ -139,7 +139,7 @@ export function grantOrgCreation(email: string) {
 export function enableFeatureFlags(orgId: string) {
   execPsqlOnSchemas(
     (schema) =>
-      `UPDATE \\"${schema}\\".\\"OrganizationFeatureFlags\\" SET finance_control = TRUE, waha_communications = TRUE, player_characteristics = TRUE, monthly_substitutions = TRUE, org_statistics = TRUE, peer_voting = TRUE WHERE organization_id = '${orgId}';`,
+      `UPDATE \\"${schema}\\".\\"OrganizationFeatureFlags\\" SET finance_control = TRUE, waha_communications = TRUE, player_characteristics = TRUE, monthly_substitutions = TRUE, org_statistics = TRUE WHERE organization_id = '${orgId}';`,
   );
 }
 
