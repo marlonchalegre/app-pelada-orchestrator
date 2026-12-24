@@ -691,15 +691,12 @@ test.describe("Pelada Lifecycle & Matches", () => {
         .sort();
     };
 
-    const l1 = await getLineup();
-    const l2 = await getLineup();
-
-    if (JSON.stringify(l1) === JSON.stringify(l2)) {
-      const l3 = await getLineup();
-      expect(l1).not.toEqual(l3);
-    } else {
-      expect(l1).not.toEqual(l2);
-    }
+    // Few splits of these players are balanced, so a draw may repeat by chance:
+    // only a draw that never changes is a bug.
+    const lineups = new Set<string>();
+    for (let draw = 0; draw < 10 && lineups.size < 2; draw++)
+      lineups.add(JSON.stringify(await getLineup()));
+    expect(lineups.size).toBeGreaterThan(1);
 
     await context.close();
   });

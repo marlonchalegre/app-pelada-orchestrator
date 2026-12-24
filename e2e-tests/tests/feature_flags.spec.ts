@@ -33,6 +33,8 @@ test.describe("Premium Feature Flags Workflows", () => {
   test("Should restrict premium features initially and unlock them when toggled by Global Admin", async ({
     browser,
   }, testInfo) => {
+    // Several people signing in: too close to the default minute.
+    test.setTimeout(120000);
     const videoOptions = process.env.VIDEO
       ? { recordVideo: { dir: testInfo.outputPath("raw-videos") } }
       : {};
