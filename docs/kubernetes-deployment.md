@@ -90,6 +90,7 @@ Configure your VPS Postgres to allow connections from the Kubernetes internal ne
     - Copy the template: `cp k8s/manifests/01-secrets-template.yaml k8s/manifests/01-secrets.yaml`
     - Open `k8s/manifests/01-secrets.yaml`.
     - Fill in all the `replace_with_...` fields and update the fake database credentials.
+    - *(Optional)* Set `YOUTUBE_API_KEY` (YouTube Data API v3 key) if you want the scheduler to automatically discover pelada videos uploaded to each organization's YouTube channel.
     - **Note:** Ensure you use `10.42.0.1` (the default K3s host gateway) in your `DATABASE_URL` (e.g., `jdbc:postgresql://10.42.0.1:5432/peladaapp?user=...`).
 
 ---

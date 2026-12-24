@@ -63,6 +63,12 @@ spec:
                 secretKeyRef:
                   name: peladaapp-secrets
                   key: WAHA_API_KEY
+            - name: YOUTUBE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: peladaapp-secrets
+                  key: YOUTUBE_API_KEY
+                  optional: true
             - name: SMTP_HOST
               valueFrom:
                 secretKeyRef:
