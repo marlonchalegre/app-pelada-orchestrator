@@ -36,6 +36,8 @@ test.describe("Organization Management", () => {
   test("should manage organization, invitations, and admins", async ({
     browser,
   }, testInfo) => {
+    // Several people signing in: too close to the default minute.
+    test.setTimeout(120000);
     const videoOptions = process.env.VIDEO
       ? { recordVideo: { dir: testInfo.outputPath("raw-videos") } }
       : {};
