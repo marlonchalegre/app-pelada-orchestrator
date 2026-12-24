@@ -101,7 +101,7 @@ test.describe("Global Admin Panel & Block Systems", () => {
 
       await expect(globalAdminPage).toHaveURL("/admin");
       await expect(globalAdminPage.locator("h1")).toContainText(
-        /Painel do Global Admin|Global Admin Panel/i,
+        /Painel do administrador geral|Global admin panel/i,
       );
     });
 
@@ -319,7 +319,7 @@ test.describe("Global Admin Panel & Block Systems", () => {
 
       // The create pelada form/section should be hidden
       await expect(
-        orgAdminPage.getByTestId("create-pelada-submit"),
+        orgAdminPage.getByTestId("open-create-pelada"),
       ).toBeHidden();
     });
 
@@ -588,8 +588,11 @@ test.describe("Global Admin Panel & Block Systems", () => {
       await orgAdminPage.reload();
       await orgAdminPage.waitForLoadState("networkidle");
       await expect(
-        orgAdminPage.getByTestId("admin-orgs-list"),
-      ).not.toContainText(orgName);
+        orgAdminPage.getByTestId("create-org-open-dialog"),
+      ).toBeVisible();
+      await expect(
+        orgAdminPage.getByTestId(`org-link-${orgName}`),
+      ).toHaveCount(0);
     });
 
     // Cleanup contexts

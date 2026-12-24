@@ -14,6 +14,8 @@ The platform enforces a role-based authorization model across all endpoints and 
     *   View active match days, lineups, schedules, and standings.
     *   Participate in post-match voting for peers.
     *   View organization statistics and player ratings.
+    *   Share the player card as a story or as an image without background.
+    *   Watch the year in review (December and January) and share any of its screens as a story.
 *   **Organization Administrator**:
     *   Invite players via email or invitation links.
     *   Manage player memberships (Mensalista, Diarista, Convidado) and edit technical cards/attributes.

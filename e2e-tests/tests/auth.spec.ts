@@ -178,7 +178,7 @@ test.describe("Auth & Profile", () => {
 
     await test.step("Upload Avatar", async () => {
       const fileChooserPromise = page.waitForEvent("filechooser");
-      await page.getByLabel(/upload picture|Foto de Perfil/i).click();
+      await page.getByLabel(/Trocar foto|Change photo/i).click();
       const fileChooser = await fileChooserPromise;
       await fileChooser.setFiles(testImagePath);
 
@@ -203,10 +203,10 @@ test.describe("Auth & Profile", () => {
     });
 
     await test.step("Delete Avatar", async () => {
-      if (!(await page.getByLabel(/delete picture/i).isVisible())) {
+      if (!(await page.getByLabel(/Remover foto|Remove photo/i).isVisible())) {
         await visible(page, "edit-profile-button").click();
       }
-      await page.getByLabel(/delete picture/i).click();
+      await page.getByLabel(/Remover foto|Remove photo/i).click();
       await expect(
         page.getByText(/Profile picture removed|Foto de perfil removida/i),
       ).toBeVisible();

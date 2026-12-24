@@ -11,6 +11,7 @@ import {
   loginUser,
   makeMensalista,
   getOrgIdFromUrl,
+  openManagementTab,
 } from "./utils";
 
 test.describe("Organization Management", () => {
@@ -41,7 +42,6 @@ test.describe("Organization Management", () => {
 
     const ownerContext = await browser.newContext(videoOptions);
     const ownerPage = await ownerContext.newPage();
-    ownerPage.on("dialog", (dialog) => dialog.accept());
 
     await test.step("1. Owner Registration & Org Creation", async () => {
       await registerAndCreateOrg(ownerPage, owner, orgName);
@@ -85,7 +85,7 @@ test.describe("Organization Management", () => {
     await test.step("3. Admin Management & Revoke", async () => {
       await ownerPage.reload();
 
-      await ownerPage.getByTestId("mgmt-tab-admins").click();
+      await openManagementTab(ownerPage, "admins");
       await expect(ownerPage.getByTestId("admin-select")).toBeVisible({
         timeout: 15000,
       });
@@ -97,7 +97,7 @@ test.describe("Organization Management", () => {
       ).toBeVisible();
 
       // Test Diarista → Mensalista
-      await ownerPage.getByTestId("mgmt-tab-members").click();
+      await openManagementTab(ownerPage, "members");
       const memberRow = ownerPage
         .locator("li")
         .filter({ hasText: invitedUser.name });
@@ -107,7 +107,7 @@ test.describe("Organization Management", () => {
         .click();
 
       await ownerPage.reload();
-      await ownerPage.getByTestId("mgmt-tab-members").click();
+      await openManagementTab(ownerPage, "members");
       await expect(
         ownerPage
           .locator("li")
@@ -116,7 +116,7 @@ test.describe("Organization Management", () => {
       ).toHaveText("Mensalista");
 
       // Invite and revoke dummy
-      await ownerPage.getByTestId("mgmt-tab-invitations").click();
+      await openManagementTab(ownerPage, "invitations");
       await ownerPage.getByTestId("invitations-invite-button").click();
       const dummyEmail = `dummy-${timestamp}@example.com`;
       await ownerPage.getByTestId("invite-email-input").fill(dummyEmail);
@@ -131,11 +131,12 @@ test.describe("Organization Management", () => {
         .getByTestId(/^revoke-invitation-/);
       await expect(revokeBtn).toBeVisible({ timeout: 10000 });
       await revokeBtn.click();
+      await ownerPage.getByTestId("pretty-confirm-button").click();
       await expect(revokeBtn).toBeHidden({ timeout: 10000 });
     });
 
     await test.step("4. Public Link & Leave Flow", async () => {
-      await ownerPage.getByTestId("mgmt-tab-members").click();
+      await openManagementTab(ownerPage, "members");
       await ownerPage.getByTestId("members-invite-button").click();
 
       const genBtn = ownerPage.getByTestId("generate-public-link-button");
@@ -167,6 +168,7 @@ test.describe("Organization Management", () => {
       await expect(joinerPage).toHaveURL(/\/organizations\/[^\/]+/);
 
       // Leave Organization
+      await joinerPage.getByTestId("org-menu-button").click();
       await joinerPage.getByTestId("leave-org-button").click();
       await joinerPage.getByTestId("confirm-leave-org-button").click();
       await expect(joinerPage).toHaveURL("/home", { timeout: 10000 });
@@ -186,7 +188,7 @@ test.describe("Organization Management", () => {
     });
 
     await test.step("5. Public Link Reset and List Filtering", async () => {
-      await ownerPage.getByTestId("mgmt-tab-invitations").click();
+      await openManagementTab(ownerPage, "invitations");
 
       const publicLinkText = await ownerPage
         .getByTestId("public-invite-link-text")
@@ -218,7 +220,7 @@ test.describe("Organization Management", () => {
     });
 
     await test.step("6. Player Ratings Management", async () => {
-      await ownerPage.getByTestId("mgmt-tab-ratings").click();
+      await openManagementTab(ownerPage, "ratings");
 
       const playerRow = ownerPage.locator("tr", { hasText: invitedUser.name });
       await expect(playerRow).toBeVisible();
@@ -227,12 +229,13 @@ test.describe("Organization Management", () => {
         .getByTestId(/^rating-input-/)
         .locator("input");
       await ratingInput.fill("8.5");
+      await ratingInput.blur();
       await expect(ownerPage.getByText(/sucesso|success/i)).toBeVisible();
-      await expect(playerRow.getByTestId(/^grade-/)).toHaveText("8.5");
+      await expect(ratingInput).toHaveValue("8.5");
     });
 
     await test.step("7. Delete Organization", async () => {
-      await ownerPage.getByTestId("mgmt-tab-settings").click();
+      await openManagementTab(ownerPage, "settings");
       await ownerPage.getByTestId("delete-org-button").click();
       await ownerPage.getByTestId("confirm-org-name-input").fill(orgName);
       await ownerPage.getByTestId("confirm-delete-org-button").click();
@@ -296,7 +299,7 @@ test.describe("Organization Management", () => {
     await playerPage.goto(attendanceUrl);
     await playerPage.getByTestId("attendance-confirm-button").click();
     await playerPage
-      .getByRole("tab", { name: /Espera|Waitlist/i })
+      .getByTestId("attendance-tab-waitlist")
       .first()
       .click();
     await expect(
@@ -318,7 +321,7 @@ test.describe("Organization Management", () => {
       playerPage.getByTestId("copy-players-button"),
     ).not.toBeVisible();
     await expect(
-      playerPage.getByTestId("randomize-teams-button"),
+      playerPage.getByTestId("draw-again-button"),
     ).not.toBeVisible();
     await expect(
       playerPage.getByTestId("create-team-button"),
@@ -335,7 +338,7 @@ test.describe("Organization Management", () => {
     await context.close();
   });
 
-  test("should verify mobile optimizations (hidden text)", async ({ page }) => {
+  test("should fit a phone screen without sideways scroll", async ({ page }) => {
     const ts = Date.now() + 20000;
     const adminUser = {
       name: `Admin ${ts}`,
@@ -354,25 +357,21 @@ test.describe("Organization Management", () => {
 
     await createPelada(page);
 
-    const closeBtn = page.getByTestId("close-attendance-button");
-    const textSpan = closeBtn
-      .locator("span")
-      .filter({ hasText: /Fechar Lista|Close List/i });
-    await expect(textSpan).not.toBeVisible();
+    const expectToFit = async () =>
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(375);
+
+    await expect(page.getByTestId("close-attendance-button")).toBeVisible();
+    await expectToFit();
 
     await page.goto("/home");
     await page.waitForLoadState("networkidle");
     await page.getByTestId(`org-link-${mobileOrgName}`).click();
     await expect(page).toHaveURL(/\/organizations\/[^\/]+/, { timeout: 15000 });
-    const menuBtn = page.getByTestId("org-menu-button");
-    await expect(menuBtn).toBeVisible({ timeout: 15000 });
-    await menuBtn.click();
     await page.getByTestId("org-management-button").click();
-    const tabLabel = page
-      .getByTestId("mgmt-tab-members")
-      .locator("span")
-      .filter({ hasText: /Membros|Members/i });
-    await expect(tabLabel).not.toBeVisible();
+    await expect(page.getByTestId("mgmt-tab-settings")).toBeVisible();
+    await expectToFit();
   });
 
   test("should configure WAHA settings", async ({ page }, testInfo) => {
@@ -389,7 +388,7 @@ test.describe("Organization Management", () => {
     await registerAndCreateOrg(page, adminUser, wahaOrgName);
 
     await page.getByTestId("org-management-button").click();
-    await page.getByTestId("mgmt-tab-waha").click();
+    await openManagementTab(page, "waha");
 
     const enabledSwitch = page.locator('input[name="waha_enabled"]');
     await expect(enabledSwitch).not.toBeChecked();
@@ -400,7 +399,7 @@ test.describe("Organization Management", () => {
     await page.locator('input[name="waha_instance"]').fill("default");
     await page.locator('input[name="waha_group_id"]').fill("123456789@g.us");
 
-    await page.getByLabel(/(Enable|Habilitar) WAHA/i).click();
+    await page.getByLabel(/Enviar mensagens para o grupo|Send messages to the group/i).click();
     await expect(enabledSwitch).toBeChecked();
 
     await page
@@ -423,7 +422,7 @@ test.describe("Organization Management", () => {
     await expect(testBtn).toBeEnabled();
 
     await page.reload();
-    await page.getByTestId("mgmt-tab-waha").click();
+    await openManagementTab(page, "waha");
     await expect(enabledSwitch).toBeChecked();
     await expect(page.locator('input[name="waha_api_url"]')).toHaveValue(
       "http://waha:3000",
@@ -515,7 +514,7 @@ test.describe("Organization Management", () => {
     await registerAndCreateOrg(page, owner, orgName);
 
     await page.getByTestId("org-management-button").click();
-    await page.getByTestId("mgmt-tab-settings").click();
+    await openManagementTab(page, "settings");
 
     const limitInput = page.getByTestId("priority-confirmation-limit-input");
     await expect(limitInput).toBeVisible();
@@ -529,12 +528,13 @@ test.describe("Organization Management", () => {
     await expect(page.getByTestId("settings-save-success")).toBeVisible();
 
     await page.reload();
-    await page.getByTestId("mgmt-tab-settings").click();
+    await openManagementTab(page, "settings");
     await expect(limitInput).toHaveValue("24");
     await expect(maxPlayersInput).toHaveValue("14");
 
     // Go back to organization detail page and verify Create Pelada form pre-fills max_players
     await page.goto(`/organizations/${getOrgIdFromUrl(page.url())}`);
+    await page.getByTestId("open-create-pelada").click();
     const createPeladaMaxInput = page
       .getByTestId("create-pelada-max-players")
       .locator("input");
@@ -617,7 +617,7 @@ test.describe("Organization Management", () => {
 
     // 8. Owner visits management -> waitlist tab
     await ownerPage.goto(`/organizations/${orgId}/management`);
-    await ownerPage.getByTestId("mgmt-tab-waitlist").click();
+    await openManagementTab(ownerPage, "waitlist");
 
     // Owner sees candidate row in waitlist table
     const waitlistRow = ownerPage
@@ -636,7 +636,7 @@ test.describe("Organization Management", () => {
     ).toBeVisible({ timeout: 10000 });
 
     // 10. Verify candidate is now Mensalista in members tab
-    await ownerPage.getByTestId("mgmt-tab-members").click();
+    await openManagementTab(ownerPage, "members");
     const memberRow = ownerPage
       .locator("li")
       .filter({ hasText: candidateUser.name });

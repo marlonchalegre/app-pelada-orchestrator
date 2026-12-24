@@ -1,5 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
-import { registerAndCreateOrg, createPelada, makeMensalista } from "./utils";
+import { registerAndCreateOrg, createPelada, makeMensalista,
+  openManagementTab,
+} from "./utils";
 
 async function navigateToOrgManagement(page: Page, orgName: string) {
   await page.goto("/home");
@@ -22,7 +24,7 @@ async function navigateToOrgManagement(page: Page, orgName: string) {
 
 async function makeDiarista(page: Page, orgName: string, playerName: string) {
   await navigateToOrgManagement(page, orgName);
-  await page.getByTestId("mgmt-tab-members").click();
+  await openManagementTab(page, "members");
   const memberRow = page.locator("li").filter({ hasText: playerName });
   await memberRow.getByRole("combobox").click();
 
@@ -64,7 +66,7 @@ async function setFixedDate(page: Page, isoDate: string) {
 }
 
 async function goToFinanceTab(page: Page) {
-  await page.getByTestId("mgmt-tab-finance").click();
+  await openManagementTab(page, "finance");
   await expect(page.getByTestId("finance-loading")).not.toBeVisible({
     timeout: 20000,
   });
@@ -74,6 +76,8 @@ test.describe("Financial Control & Fines", () => {
   test("should manage organization finances, transactions and payments", async ({
     browser,
   }) => {
+    // Six steps with four people signing in: close to the default minute.
+    test.setTimeout(120000);
     const timestamp = Date.now() + Math.floor(Math.random() * 10000);
     const owner = {
       name: `Owner Finance ${timestamp}`,
@@ -171,7 +175,7 @@ test.describe("Financial Control & Fines", () => {
         .all();
       if (allPlayerNames.length === 0) {
         await page
-          .getByRole("tab", { name: /Waitlist|Lista de Espera|Fila de Espera/i })
+          .getByTestId("attendance-tab-waitlist")
           .click();
         await page.waitForTimeout(1000);
         allPlayerNames = await page
@@ -288,7 +292,7 @@ test.describe("Financial Control & Fines", () => {
       let playerCard = page.getByTestId(`attendance-card-${owner.username}`);
       if (!(await playerCard.isVisible())) {
         await page
-          .getByRole("tab", { name: /Waitlist|Lista de Espera|Fila de Espera/i })
+          .getByTestId("attendance-tab-waitlist")
           .click();
         await page.waitForTimeout(1000);
       }

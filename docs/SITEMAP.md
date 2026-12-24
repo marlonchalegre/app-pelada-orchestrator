@@ -29,8 +29,9 @@ sempre que uma rota ou fluxo mudar.
 | Rota | Página | Arquivo | Observações |
 | --- | --- | --- | --- |
 | `/home` | Home | `features/home/pages/HomePage.tsx` | Dashboard multi-grupo; âncora `#meus-grupos` |
-| `/join/:token` | Entrar em grupo | `features/organizations/pages/JoinOrganizationPage.tsx` | Convite por link |
-| `/organizations/:id` | Grupo · Agenda | `features/organizations/pages/OrganizationDetailPage.tsx` | Visão admin e membro (abas AGENDA/ELENCO/ESTATÍSTICAS/FINANCEIRO/AJUSTES) |
+| `/groups` | Grupos | `features/home/pages/GroupsPage.tsx` | Lista de grupos e convites; aba "Grupos" da navegação inferior |
+| `/join/:token` | Entrar em grupo | `features/organizations/pages/JoinOrganizationPage.tsx` | Convite por link; usa a moldura pública (sem navegação) |
+| `/organizations/:id` | Grupo · Agenda | `features/organizations/pages/OrganizationDetailPage.tsx` | Visão admin e membro (abas Agenda/Elenco/Estatísticas/Financeiro/Ajustes) |
 | `/organizations/:id/statistics` | Grupo · Estatísticas | `features/organizations/pages/OrganizationStatisticsPage.tsx` | Ranking, presença, destaques |
 | `/organizations/:id/management` | Grupo · Gestão | `features/organizations/pages/OrganizationManagementPage.tsx` | Abas por `?tab=` (ver abaixo) |
 | `/peladas/:id` | Pelada · Detalhe/Súmula | `features/peladas/pages/PeladaDetailPage.tsx` | Times, placar, timeline |
@@ -40,7 +41,9 @@ sempre que uma rota ou fluxo mudar.
 | `/peladas/:id/voting` | Votação MVP | `features/peladas/pages/PeladaVotingPage.tsx` | Voto por jogador |
 | `/peladas/:id/results` | Resultado da votação | `features/peladas/pages/PeladaVotingResultsPage.tsx` | Pódio, ranking, transparência |
 | `/profile` | Minha ficha | `features/user/pages/UserProfilePage.tsx` | Habilidades, presença, histórico |
+| `/year-review/:year` | Retrospectiva do ano | `features/review/pages/YearReviewPage.tsx` | Tela cheia em formato de stories; o convite aparece na Home e na ficha em dezembro e janeiro |
 | `/admin` | Painel de administração | `features/admin/pages/AdminPanelPage.tsx` | Somente super admin |
+| `*` | Página não encontrada | `shared/pages/NotFoundPage.tsx` | Qualquer rota desconhecida |
 
 ### Parâmetros de query
 
@@ -48,6 +51,8 @@ sempre que uma rota ou fluxo mudar.
 
 - `tab` — `members` (padrão) · `finance` · `substitutions` · `waitlist` ·
   `ratings` · `admins` · `invitations` · `waha` · `settings`
+  As abas `finance`, `waitlist`, `ratings`, `admins`, `invitations`, `waha` e
+  `settings` são só de administradores; membros caem em `members`.
 - `page` — índice da página (0-based)
 - `limit` — itens por página (padrão 10)
 
@@ -71,34 +76,33 @@ sempre que uma rota ou fluxo mudar.
 ```
 /home
  ├─▶ "Meus grupos" (âncora #meus-grupos) ──▶ /organizations/:id
- ├─▶ criar organização (diálogo) ──▶ /organizations/:id
+ ├─▶ criar grupo (diálogo) ──▶ /organizations/:id
  └─▶ convite pendente ──▶ aceitar ──▶ /organizations/:id
 ```
 
 ### 3. Grupo (abas de navegação)
 
 ```
-/organizations/:id ──┬─ AGENDA ─────────────▶ /organizations/:id
-                     ├─ ELENCO ─────────────▶ /organizations/:id/management?tab=members
-                     ├─ ESTATÍSTICAS ───────▶ /organizations/:id/statistics
-                     ├─ FINANCEIRO ─────────▶ /organizations/:id/management?tab=finance
-                     └─ AJUSTES ────────────▶ /organizations/:id/management?tab=settings
+/organizations/:id ──┬─ Agenda ─────────────▶ /organizations/:id
+                     ├─ Elenco ─────────────▶ /organizations/:id/management?tab=members
+                     ├─ Estatísticas ───────▶ /organizations/:id/statistics
+                     ├─ Financeiro ─────────▶ /organizations/:id/management?tab=finance
+                     └─ Ajustes ────────────▶ /organizations/:id/management?tab=settings
 
 /organizations/:id/management
- ├─ Membros ─────────▶ convidar / adicionar / remover
- ├─ Financeiro ──────▶ configurar, transações, pagamentos mensais
- ├─ Substituições · Fila de espera · Notas · Admins · Convites · WhatsApp
- └─ Configurações ───▶ dados gerais + zona de perigo (excluir organização)
+ ├─ Elenco ──────▶ Jogadores · Fila de mensalistas · Substituições · Avaliações
+ ├─ Financeiro ──▶ Mensalidades · Transações · Valores
+ └─ Ajustes ─────▶ Geral (inclui excluir grupo) · Convites · Administradores · WhatsApp
 ```
 
 ### 4. Ciclo de vida da pelada
 
 ```
-Gestão do grupo: CRIAR PELADA ─▶ /peladas/:id/attendance  (lista aberta)
+Gestão do grupo: Criar pelada ─▶ /peladas/:id/attendance  (lista aberta)
                                         │
                                         ├─ confirmar/recusar/fila de espera (membro)
                                         ├─ diaristas, convidados, mensalistas
-                                        └─ admin: FECHAR LISTA E SORTEAR TIMES
+                                        └─ admin: Fechar lista e montar times
                                                    │
                                                    ▼
                                           /peladas/:id  (times sorteados)
@@ -120,7 +124,9 @@ Gestão do grupo: CRIAR PELADA ─▶ /peladas/:id/attendance  (lista aberta)
 ### 5. Ficha do jogador
 
 ```
-/perfil (Minha ficha)
+/profile (Minha ficha)
+ ├─ compartilhar carta (story ou imagem sem fundo)
+ ├─ retrospectiva (dezembro e janeiro) ──▶ /year-review/:year
  ├─ habilidades (barras)
  ├─ presença · últimas 12 semanas
  ├─ estatísticas por grupo/esporte
@@ -139,8 +145,8 @@ Menu do usuário (super admin) ──▶ /admin
 ## Regras de acesso
 
 - `is_super_admin` — únicos que veem `/admin` no menu do usuário.
-- Admin de organização (`admin_orgs`) — acessa a aba AJUSTES/Gestão e ações
+- Admin de organização (`admin_orgs`) — acessa a aba Ajustes/Gestão e ações
   destrutivas da pelada; membros veem a mesma tela sem as ações de admin.
-- `allow_org_creation` — habilita o botão "Criar Organização" na home.
+- `allow_org_creation` — habilita o botão "Criar grupo" na home.
 - Feature flags por organização (ex.: `org_statistics`, `finance_control`,
   `finance_control`) escondem/bloqueiam abas específicas.

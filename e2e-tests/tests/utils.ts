@@ -111,14 +111,19 @@ export async function getApiContext(
 }
 // ─── Organization ────────────────────────────────────────────────────────────
 
+const COMPOSE_FILE = path.resolve(__dirname, "../../docker-compose.yml");
+/** Set E2E_PSQL to run the suite against another database. */
+const PSQL =
+  process.env.E2E_PSQL ??
+  `docker compose -f "${COMPOSE_FILE}" exec -T postgres psql -U pelada -d peladaapp`;
+
 function execPsqlOnSchemas(queryForSchema: (schema: string) => string) {
-  const composeFile = path.resolve(__dirname, "../../docker-compose.yml");
-  const sql = ["e2e", "public"].map(queryForSchema).join(" ");
-  try {
-    const cmd = `docker compose -f "${composeFile}" exec -T postgres psql -U pelada -d peladaapp -c "${sql}"`;
-    execSync(cmd, { stdio: "ignore" });
-  } catch {
-    /* ignore */
+  for (const schema of ["e2e", "public"]) {
+    try {
+      execSync(`${PSQL} -c "${queryForSchema(schema)}"`, { stdio: "ignore" });
+    } catch {
+      /* only one of the schemas exists in each environment */
+    }
   }
 }
 
@@ -219,25 +224,7 @@ export async function invitePlayerByEmail(
 ): Promise<string> {
   const inviteBtn = page.getByTestId("members-invite-button");
 
-  // If we're already on the management page, skip navigation
-  if (!(await inviteBtn.isVisible())) {
-    const mgmtTarget = page
-      .getByTestId("org-management-button")
-      .or(page.getByRole("button", { name: /ELENCO|ROSTER/i }))
-      .or(page.getByRole("link", { name: /MANAGEMENT|GERENCIAMENTO/i }))
-      .first();
-
-    if (await mgmtTarget.isVisible()) {
-      await mgmtTarget.click();
-    } else {
-      try {
-        const orgId = getOrgIdFromUrl(page.url());
-        await page.goto(`/organizations/${orgId}/management?tab=members`);
-      } catch {
-        /* fallback */
-      }
-    }
-  }
+  if (!(await inviteBtn.isVisible())) await openManagementTab(page, "members");
 
   await expect(inviteBtn).toBeVisible({ timeout: 15000 });
   await inviteBtn.click();
@@ -381,24 +368,21 @@ export async function createPlayerViaApi(
   return userId;
 }
 
+// ─── Management ──────────────────────────────────────────────────────────────
+
+/** Opens a section of the group management; sections are addressed by `?tab=`. */
+export async function openManagementTab(page: Page, tab: string) {
+  const orgId = getOrgIdFromUrl(page.url());
+  await page.goto(`/organizations/${orgId}/management?tab=${tab}`);
+  await expect(page.getByTestId("org-mgmt-container")).toBeVisible({
+    timeout: 15000,
+  });
+}
+
 // ─── Membership ──────────────────────────────────────────────────────────────
 
 export async function makeMensalista(page: Page, playerName: string) {
-  const mgmtBtn = page.getByTestId("org-management-button");
-  const mgmtContainer = page.getByTestId("org-mgmt-container");
-
-  if (!(await mgmtContainer.isVisible())) {
-    await mgmtBtn.click();
-    await expect(page.getByTestId("org-mgmt-container")).toBeVisible({
-      timeout: 10000,
-    });
-  }
-
-  // Make sure we are on the members tab (default)
-  const membersTab = page.getByTestId("mgmt-tab-members");
-  if (await membersTab.isVisible()) {
-    await membersTab.click();
-  }
+  await openManagementTab(page, "members");
 
   const memberRow = page.locator("li").filter({ hasText: playerName });
   await expect(memberRow).toBeVisible({ timeout: 10000 });
@@ -425,11 +409,7 @@ export async function makeMensalista(page: Page, playerName: string) {
 }
 
 export async function addPlayerBySearch(page: Page, query: string) {
-  const mgmtBtn = page
-    .getByTestId("org-management-button")
-    .or(page.getByRole("link", { name: /MANAGEMENT|GERENCIAMENTO/i }));
-  await expect(mgmtBtn).toBeVisible({ timeout: 10000 });
-  await mgmtBtn.click();
+  await openManagementTab(page, "members");
   await page.getByTestId("members-add-button").click();
 
   const searchInput = page.locator('input[placeholder="Name / Email"]');
@@ -448,6 +428,7 @@ export async function createPelada(
   page: Page,
   notifyCasualPlayers?: boolean,
 ): Promise<string> {
+  await page.getByTestId("open-create-pelada").click();
   const switchInput = page.locator('input[name="notifyCasualPlayers"]');
   if (await switchInput.isVisible()) {
     await expect(switchInput).toBeChecked();
@@ -551,10 +532,7 @@ export async function setupTeams(
   }
 
   if (playersPerTeam) {
-    const perTeamValueLoc = page
-      .locator("text=/PER TEAM|POR TIME/i")
-      .locator("xpath=..")
-      .locator("h6");
+    const perTeamValueLoc = page.getByTestId("players-per-team-value");
     let currentValueStr = await perTeamValueLoc.innerText();
     let currentValue = parseInt(currentValueStr, 10);
 
@@ -575,8 +553,7 @@ export async function setupTeams(
 
   if (randomize) {
     await page
-      .getByTestId("randomize-teams-button")
-      .or(page.getByTestId("draw-again-button"))
+      .getByTestId("draw-again-button")
       .click();
     // Handle the confirmation dialog
     const confirmRandBtn = page.getByTestId("confirm-randomize-button");
@@ -596,7 +573,7 @@ export async function setupTeams(
 
 export async function buildAndUseSchedule(page: Page) {
   await page.getByTestId("wizard-next-to-schedule").click();
-  await expect(page.locator("tbody tr").first()).toBeVisible({
+  await expect(page.getByTestId("schedule-match-0")).toBeVisible({
     timeout: 15000,
   });
 
@@ -679,7 +656,7 @@ export async function setupMatchDay(
     .or(page.getByTestId("attendance-card-confirm"))
     .first()
     .click();
-  await page.getByRole("tab", { name: /Pendente|Pending/i }).click();
+  await page.getByTestId("attendance-tab-pending").click();
   await page.getByTestId("attendance-card-confirm").first().click();
 
   await closeAttendance(page);
@@ -692,10 +669,9 @@ export async function setupMatchDay(
 }
 
 export function expirePeladaVotingWindow(peladaId: string) {
-  const sql = `UPDATE \\"e2e\\".\\"Peladas\\" SET closed_at = NOW() - INTERVAL '26 hours' WHERE id = '${peladaId}'; UPDATE \\"public\\".\\"Peladas\\" SET closed_at = NOW() - INTERVAL '26 hours' WHERE id = '${peladaId}';`;
-  execSync(
-    `docker compose exec -T postgres psql -U pelada -d peladaapp -c "${sql}"`,
-    { stdio: "ignore" },
+  execPsqlOnSchemas(
+    (schema) =>
+      `UPDATE \\"${schema}\\".\\"Peladas\\" SET closed_at = NOW() - INTERVAL '26 hours' WHERE id = '${peladaId}';`,
   );
 }
 

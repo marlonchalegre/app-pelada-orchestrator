@@ -51,10 +51,7 @@ test.describe("New UI Features: Control Panel and Player Movement", () => {
     page,
   }) => {
     // Check initial state
-    const perTeamValue = page
-      .locator("text=/PER TEAM|POR TIME/i")
-      .locator("xpath=..")
-      .locator("h6");
+    const perTeamValue = page.getByTestId("players-per-team-value");
     await expect(perTeamValue).toHaveText("5");
 
     // Increase players per team
@@ -69,8 +66,7 @@ test.describe("New UI Features: Control Panel and Player Movement", () => {
 
     // Randomize button
     const randomizeBtn = page
-      .getByTestId("randomize-teams-button")
-      .or(page.getByTestId("draw-again-button"));
+      .getByTestId("draw-again-button");
     await expect(randomizeBtn).toBeVisible();
     await randomizeBtn.click();
     // (Wait for any potential loading or toast if applicable)
@@ -141,10 +137,7 @@ test.describe("New UI Features: Control Panel and Player Movement", () => {
       await page.waitForTimeout(500); // Wait for API and UI update
     }
 
-    const perTeamValue = page
-      .locator("text=/PER TEAM|POR TIME/i")
-      .locator("xpath=..")
-      .locator("h6");
+    const perTeamValue = page.getByTestId("players-per-team-value");
     await expect(perTeamValue).toHaveText("1");
 
     // 2. Add two teams

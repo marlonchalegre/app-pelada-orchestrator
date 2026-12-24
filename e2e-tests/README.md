@@ -33,4 +33,10 @@ npm run test
 npm run env:down
 ```
 
+### Running against another environment
+
+- `E2E_BASE_URL`: address of the app (default `http://localhost:8080`).
+- `E2E_PSQL`: command used to run SQL on that environment's database, for
+  example `docker exec -i my-postgres psql -U postgres -d my_db`.
+
 ## Directory Structure
