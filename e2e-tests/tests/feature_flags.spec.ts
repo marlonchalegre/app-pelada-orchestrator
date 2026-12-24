@@ -6,6 +6,7 @@ import {
   getOrgIdFromUrl,
   promoteToGlobalAdmin,
   visible,
+  openManagementTab,
 } from "./utils";
 
 test.describe("Premium Feature Flags Workflows", () => {
@@ -70,25 +71,25 @@ test.describe("Premium Feature Flags Workflows", () => {
       await orgAdminPage.waitForLoadState("networkidle");
 
       // Click tab: Finance
-      await orgAdminPage.getByTestId("mgmt-tab-finance").click();
+      await openManagementTab(orgAdminPage, "finance");
       await expect(
         orgAdminPage.getByText(/Controle Financeiro/i),
       ).toBeVisible();
 
       // Click tab: Substitutions
-      await orgAdminPage.getByTestId("mgmt-tab-substitutions").click();
+      await openManagementTab(orgAdminPage, "substitutions");
       await expect(
         orgAdminPage.getByText(/Gestão de Substituições|Substituições de Mensalistas/i),
       ).toBeVisible();
 
       // Click tab: Ratings
-      await orgAdminPage.getByTestId("mgmt-tab-ratings").click();
+      await openManagementTab(orgAdminPage, "ratings");
       await expect(
         orgAdminPage.getByText(/Avaliações e Características de Jogadores/i),
       ).toBeVisible();
 
       // Click tab: WAHA
-      await orgAdminPage.getByTestId("mgmt-tab-waha").click();
+      await openManagementTab(orgAdminPage, "waha");
       await expect(
         orgAdminPage.getByText(/Comunicações Automatizadas via WhatsApp/i),
       ).toBeVisible();
@@ -186,25 +187,25 @@ test.describe("Premium Feature Flags Workflows", () => {
       await orgAdminPage.waitForLoadState("networkidle");
 
       // Click tab: Finance - lock should be gone
-      await orgAdminPage.getByTestId("mgmt-tab-finance").click();
+      await openManagementTab(orgAdminPage, "finance");
       await expect(
         orgAdminPage.getByText(/Controle Financeiro/i),
       ).toBeHidden();
 
       // Click tab: Substitutions - lock should be gone
-      await orgAdminPage.getByTestId("mgmt-tab-substitutions").click();
+      await openManagementTab(orgAdminPage, "substitutions");
       await expect(
         orgAdminPage.getByText(/Gestão de Substituições|Substituições de Mensalistas/i),
       ).toBeHidden();
 
       // Click tab: Ratings - lock should be gone
-      await orgAdminPage.getByTestId("mgmt-tab-ratings").click();
+      await openManagementTab(orgAdminPage, "ratings");
       await expect(
         orgAdminPage.getByText(/Avaliações e Características de Jogadores/i),
       ).toBeHidden();
 
       // Click tab: WAHA - lock should be gone
-      await orgAdminPage.getByTestId("mgmt-tab-waha").click();
+      await openManagementTab(orgAdminPage, "waha");
       await expect(
         orgAdminPage.getByText(/Comunicações Automatizadas via WhatsApp/i),
       ).toBeHidden();

@@ -25,7 +25,6 @@ test.describe("Organization Statistics", () => {
       : {};
     const context = await browser.newContext(videoOptions);
     const page = await context.newPage();
-    page.on("dialog", (dialog) => dialog.accept());
 
     await test.step("Setup", async () => {
       await registerAndCreateOrg(page, owner, orgName);
@@ -35,10 +34,10 @@ test.describe("Organization Statistics", () => {
       await page.getByTestId("org-statistics-button").click();
       await expect(page).toHaveURL(/\/organizations\/[^\/]+\/statistics/);
       await expect(
-        page.getByRole("heading", { name: new RegExp(orgName) }),
-      ).toBeVisible();
-      await expect(
-        page.getByText(/Estatísticas da temporada|Season statistics/i),
+        page.getByRole("heading", {
+          level: 1,
+          name: /Estatísticas da temporada|Season statistics/i,
+        }),
       ).toBeVisible();
     });
 
@@ -183,13 +182,11 @@ test.describe("Player Statistics on Home Page", () => {
       await page.goto("/home");
       await page.waitForLoadState("networkidle");
 
-      // Verify stats are initialized (matches: 0, groups: 1, goals/assists: 0)
+      // Verify stats are initialized (matches: 0, goals/assists: 0)
       // Note: matches is 0 because the pelada is still "open", not "closed"
       await expect(page.getByTestId("home-stats-matches")).toHaveText("0");
-      await expect(page.getByTestId("home-stats-groups")).toHaveText("1");
-      await expect(page.getByTestId("home-stats-goals-assists")).toContainText(
-        "0",
-      );
+      await expect(page.getByTestId("home-stats-goals")).toHaveText("0");
+      await expect(page.getByTestId("home-stats-assists")).toHaveText("0");
     });
 
     await test.step("Complete Pelada to Increment Matches Played", async () => {
@@ -200,7 +197,6 @@ test.describe("Player Statistics on Home Page", () => {
       // Go to Classificação (Standings) tab and close the Pelada
       await page
         .getByTestId("pill-tab-standings")
-        .or(page.getByTestId("go-to-standings-button"))
         .or(page.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
         .first()
         .click();
@@ -242,12 +238,8 @@ test.describe("Player Statistics on Home Page", () => {
       // Navigate back to Home and verify Goals and Assists updated
       await page.goto("/home");
       await page.waitForLoadState("networkidle");
-      await expect(page.getByTestId("home-stats-goals-assists")).toContainText(
-        "7",
-      );
-      await expect(page.getByTestId("home-stats-goals-assists")).toContainText(
-        "4",
-      );
+      await expect(page.getByTestId("home-stats-goals")).toHaveText("7");
+      await expect(page.getByTestId("home-stats-assists")).toHaveText("4");
     });
 
     await context.close();

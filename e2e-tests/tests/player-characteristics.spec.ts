@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { registerAndCreateOrg, getOrgIdFromUrl } from "./utils";
+import { registerAndCreateOrg, getOrgIdFromUrl,
+  openManagementTab,
+} from "./utils";
 
 test.describe("Player Characteristics & Radar Graph Editor", () => {
   let admin: any;
@@ -30,7 +32,7 @@ test.describe("Player Characteristics & Radar Graph Editor", () => {
     await page.waitForLoadState("networkidle");
 
     // Go to Ratings (Notas) tab
-    await page.getByTestId("mgmt-tab-ratings").click();
+    await openManagementTab(page, "ratings");
 
     // 2. Click on the admin's own member click zone in the ratings section
     const clickZone = page.getByTestId(/^player-click-zone-/).first();

@@ -4,6 +4,7 @@ import {
   createPlayerViaApi,
   getApiContext,
   getOrgIdFromUrl,
+  openManagementTab,
 } from "./utils";
 
 test.describe("Monthly Player Substitution", () => {
@@ -28,8 +29,7 @@ test.describe("Monthly Player Substitution", () => {
 
     await createPlayerViaApi(api, orgId, player2Name);
 
-    await page.getByText(/GERENCIAMENTO|MANAGEMENT/i).click();
-    await page.waitForURL(/\/organizations\/[^\/]+\/management/);
+    await openManagementTab(page, "members");
 
     await expect(page.getByTestId("player-item").first()).toBeVisible({
       timeout: 30000,
@@ -47,14 +47,14 @@ test.describe("Monthly Player Substitution", () => {
       .first()
       .click();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
+    await openManagementTab(page, "substitutions");
     await expect(
       page.getByText(
         /Nenhuma substituição registrada|No substitutions recorded/i,
       ),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
 
     await page.getByTestId("permanent-player-select").click();
     await page
@@ -83,25 +83,26 @@ test.describe("Monthly Player Substitution", () => {
     await expect(
       page
         .locator("#org-mgmt-tabpanel-substitutions")
-        .getByText(/Ativo|Active/i),
+        .getByText(/Ativa|Active/i),
     ).toBeVisible();
 
-    await page.getByTestId("mgmt-tab-members").click();
+    await openManagementTab(page, "members");
     await expect(page.getByText(/Diarista \(Subst\.\)/i)).toBeVisible();
     await expect(page.getByText(/Mensalista \(Temp\.\)/i)).toBeVisible();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
+    await openManagementTab(page, "substitutions");
     await page.locator('button:has(svg[data-testid="StopIcon"])').click();
     await page.getByTestId("confirm-end-sub-button").click();
 
-    await expect(page.getByText(/Encerrado|Ended/i)).toBeVisible();
+    await expect(page.getByText(/Encerrada|Ended/i)).toBeVisible();
     await expect(
       page.locator('button:has(svg[data-testid="StopIcon"])'),
     ).toBeHidden();
 
-    await page.getByTestId("mgmt-tab-members").click();
-    await expect(page.getByText(/Mensalista/i)).toHaveCount(1); // Only admin
-    await expect(page.getByText(/Diarista/i)).toHaveCount(1); // Only player 2
+    await openManagementTab(page, "members");
+    const members = page.locator("#org-mgmt-tabpanel-members li");
+    await expect(members.getByText(/Mensalista/i)).toHaveCount(1); // Only admin
+    await expect(members.getByText(/Diarista/i)).toHaveCount(1); // Only player 2
   });
 
   test("UI Substitutions - show API error when creating conflicting substitution", async ({
@@ -127,8 +128,7 @@ test.describe("Monthly Player Substitution", () => {
     await createPlayerViaApi(api, orgId, p2);
     await createPlayerViaApi(api, orgId, p3);
 
-    await page.getByText(/GERENCIAMENTO|MANAGEMENT/i).click();
-    await page.waitForURL(/\/organizations\/[^\/]+\/management/);
+    await openManagementTab(page, "members");
     const adminItem = page
       .getByTestId("player-item")
       .filter({ hasText: admin.name });
@@ -141,8 +141,8 @@ test.describe("Monthly Player Substitution", () => {
       .first()
       .click();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await openManagementTab(page, "substitutions");
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
     await page.getByTestId("permanent-player-select").click();
     {
       const options = page.getByRole("option");
@@ -182,7 +182,7 @@ test.describe("Monthly Player Substitution", () => {
     }
     await page.getByRole("button", { name: /Confirmar|Confirm/i }).click();
 
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
     await page.getByTestId("permanent-player-select").click();
     {
       const options = page.getByRole("option");
@@ -223,8 +223,7 @@ test.describe("Monthly Player Substitution", () => {
 
     await createPlayerViaApi(api, orgId, p2);
 
-    await page.getByText(/GERENCIAMENTO|MANAGEMENT/i).click();
-    await page.waitForURL(/\/organizations\/[^\/]+\/management/);
+    await openManagementTab(page, "members");
     const adminItem = page
       .getByTestId("player-item")
       .filter({ hasText: admin.name });
@@ -237,8 +236,8 @@ test.describe("Monthly Player Substitution", () => {
       .first()
       .click();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await openManagementTab(page, "substitutions");
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
     await page.getByTestId("permanent-player-select").click();
     await page
       .getByRole("option", { name: new RegExp(admin.name, "i") })
@@ -250,9 +249,10 @@ test.describe("Monthly Player Substitution", () => {
     await page.locator('button:has(svg[data-testid="StopIcon"])').click();
     await page.getByTestId("confirm-end-sub-button").click();
 
-    await page.getByTestId("mgmt-tab-members").click();
-    await expect(page.getByText(/Mensalista/i)).toHaveCount(1);
-    await expect(page.getByText(/Diarista/i)).toHaveCount(1);
+    await openManagementTab(page, "members");
+    const members = page.locator("#org-mgmt-tabpanel-members li");
+    await expect(members.getByText(/Mensalista/i)).toHaveCount(1);
+    await expect(members.getByText(/Diarista/i)).toHaveCount(1);
   });
 
   test("UI Substitutions - history shows start and end dates for multiple substitutions", async ({
@@ -278,8 +278,7 @@ test.describe("Monthly Player Substitution", () => {
     await createPlayerViaApi(api, orgId, p2);
     await createPlayerViaApi(api, orgId, p3);
 
-    await page.getByText(/GERENCIAMENTO|MANAGEMENT/i).click();
-    await page.waitForURL(/\/organizations\/[^\/]+\/management/);
+    await openManagementTab(page, "members");
     const adminItem = page
       .getByTestId("player-item")
       .filter({ hasText: admin.name });
@@ -292,8 +291,8 @@ test.describe("Monthly Player Substitution", () => {
       .first()
       .click();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await openManagementTab(page, "substitutions");
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
     await page.getByTestId("permanent-player-select").click();
     await page
       .getByRole("option", { name: new RegExp(admin.name, "i") })
@@ -319,9 +318,9 @@ test.describe("Monthly Player Substitution", () => {
 
     await page.locator('button:has(svg[data-testid="StopIcon"])').click();
     await page.getByTestId("confirm-end-sub-button").click();
-    await expect(page.getByText(/Encerrado|Ended/i)).toBeVisible();
+    await expect(page.getByText(/Encerrada|Ended/i)).toBeVisible();
 
-    await page.getByTestId("mgmt-tab-members").click();
+    await openManagementTab(page, "members");
     await adminItem
       .getByTestId(/member-type-select-.*/)
       .first()
@@ -331,8 +330,8 @@ test.describe("Monthly Player Substitution", () => {
       .first()
       .click();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await openManagementTab(page, "substitutions");
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
     await page.getByTestId("permanent-player-select").click();
     await page
       .getByRole("option", { name: new RegExp(admin.name, "i") })
@@ -382,8 +381,7 @@ test.describe("Monthly Player Substitution", () => {
 
     await createPlayerViaApi(api, orgId, p2Name);
 
-    await page.getByText(/GERENCIAMENTO|MANAGEMENT/i).click();
-    await page.waitForURL(/\/organizations\/[^\/]+\/management/);
+    await openManagementTab(page, "members");
 
     const adminItem = page
       .getByTestId("player-item")
@@ -396,8 +394,8 @@ test.describe("Monthly Player Substitution", () => {
       .first()
       .click();
 
-    await page.getByTestId("mgmt-tab-substitutions").click();
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await openManagementTab(page, "substitutions");
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
 
     await page.getByTestId("permanent-player-select").click();
     await page
@@ -409,7 +407,7 @@ test.describe("Monthly Player Substitution", () => {
 
     await page.getByRole("button", { name: /Confirmar|Confirm/i }).click();
 
-    await page.getByRole("button", { name: /Adicionar|Add/i }).click();
+    await page.getByRole("button", { name: /Substituir mensalista|Substitute monthly/i }).click();
     await page.getByTestId("permanent-player-select").click();
     await expect(
       page.getByRole("option", { name: new RegExp(admin.name, "i") }),

@@ -368,7 +368,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
     await test.step("Close Pelada and Vote", async () => {
       await ownerPage
         .getByTestId("pill-tab-standings")
-        .or(ownerPage.getByTestId("go-to-standings-button"))
         .or(ownerPage.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
         .first()
         .click();
@@ -387,7 +386,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
       // Verify Performance tab is active
       const performanceTab = ownerPage.getByTestId("pill-tab-standings");
-      await expect(performanceTab).toHaveAttribute("aria-selected", "true");
+      await expect(performanceTab).toHaveAttribute("aria-pressed", "true");
       await expect(
         ownerPage.getByText(/Destaques|Highlights|Classificação|Standings/i).first(),
       ).toBeVisible();
@@ -398,7 +397,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
         .or(ownerPage.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
         .first()
         .click();
-      await expect(ownerPage.getByText(/Campeão|Champion/i)).toBeVisible();
+      await expect(ownerPage.getByText(/Campeão|Champion/i).first()).toBeVisible();
       await expect(ownerPage.getByTestId("standings-table")).toBeVisible();
       await expect(
         ownerPage.getByTestId("champion-trophy-icon").first(),
@@ -449,11 +448,11 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
       // Verify that the restricted modal dialog is visible
       await expect(
-        p2Page.getByText(/Resultados Restritos|Restricted/i).first(),
+        p2Page.getByText(/Resultado só para quem votou|Only voters/i).first(),
       ).toBeVisible({ timeout: 15000 });
       await expect(
         p2Page
-          .getByText(/Você participou desta pelada mas não votou|did not vote/i)
+          .getByText(/a votação encerrou sem o seu voto|without your vote/i)
           .first(),
       ).toBeVisible();
 
@@ -465,7 +464,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
       // Verify "Voltar para Organização" button is visible
       const voltarBtn = p2Page.getByRole("link", {
-        name: /Voltar para Organização|Voltar para Peladas|Back to Organization/i,
+        name: /Voltar para o grupo|Voltar para Peladas|Back to Organization/i,
       });
       await expect(voltarBtn).toBeVisible();
 
@@ -549,7 +548,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     ).toBeVisible({ timeout: 15000 });
 
     await adminPage
-      .getByRole("tab", { name: /Confirm/i })
+      .getByTestId("attendance-tab-confirmed")
       .first()
       .click();
     await expect(adminPage.getByTestId("attendance-card-name")).toHaveCount(1);
@@ -557,7 +556,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
       adminUser.name,
     );
 
-    await adminPage.getByRole("tab", { name: /Espera|Waitlist/i }).click();
+    await adminPage.getByTestId("attendance-tab-waitlist").click();
     const waitlistNames = adminPage.getByTestId("attendance-card-name");
     await expect(waitlistNames).toHaveCount(2, { timeout: 15000 });
     await expect(waitlistNames.nth(0)).toHaveText(zebraUser.name);
@@ -574,7 +573,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
       .click();
 
     await adminPage
-      .getByRole("tab", { name: /Confirm/i })
+      .getByTestId("attendance-tab-confirmed")
       .first()
       .click();
     const confirmedNames = adminPage.getByTestId("attendance-card-name");
@@ -731,11 +730,11 @@ test.describe("Pelada Lifecycle & Matches", () => {
     const copyBtn = page.getByTestId("copy-players-button");
     await expect(copyBtn).toBeVisible();
 
-    page.on("dialog", async (dialog) => {
-      expect(dialog.message()).toMatch(/common.actions.copy_success/i);
-      await dialog.accept();
-    });
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
     await copyBtn.click();
+    await expect(copyBtn).toHaveAccessibleName(/Copiado|Copied/i);
   });
 
   test("should verify merged header buttons logic", async ({ page }) => {
@@ -812,18 +811,14 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await diaristaPage.goto(peladaUrl);
     await diaristaPage.getByTestId("attendance-confirm-button").click();
+    await diaristaPage.getByTestId("attendance-tab-waitlist").click();
     await expect(
-      diaristaPage.getByText(/Lista de Espera|waitlist/i).first(),
+      diaristaPage.getByTestId(`attendance-card-${diaristaUser.username}`),
     ).toBeVisible({ timeout: 10000 });
 
     await adminPage.reload();
     await adminPage
       .getByTestId("attendance-tab-waitlist")
-      .or(
-        adminPage.getByRole("tab", {
-          name: /Lista de Espera|Fila de Espera|Waitlist/i,
-        }),
-      )
       .click();
     const diaristaCard = adminPage.getByTestId(
       `attendance-card-${diaristaUser.username}`,
@@ -833,7 +828,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await adminPage
       .getByTestId("attendance-tab-confirmed")
-      .or(adminPage.getByRole("tab", { name: /Confirm/i }))
       .first()
       .click();
     await expect(
@@ -876,7 +870,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await adminPage
       .getByTestId("attendance-tab-pending")
-      .or(adminPage.getByRole("tab", { name: /Pendente|Pending/i }))
       .click();
     const playerCard = adminPage.getByTestId(
       `attendance-card-${playerUser.username}`,
@@ -885,18 +878,17 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await adminPage
       .getByTestId("attendance-tab-confirmed")
-      .or(adminPage.getByRole("tab", { name: /Confirm/i }))
       .first()
       .click();
     await expect(
       adminPage.getByTestId(`attendance-card-${playerUser.username}`),
     ).toBeVisible();
 
+    await adminPage.getByTestId("attendance-card-menu").first().click();
     await adminPage.getByTestId("attendance-card-waitlist").click();
 
     await adminPage
       .getByTestId("attendance-tab-waitlist")
-      .or(adminPage.getByRole("tab", { name: /Espera|Waitlist/i }))
       .click();
     await expect(
       adminPage.getByTestId(`attendance-card-${playerUser.username}`),
@@ -905,7 +897,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
     await adminPage.getByTestId("attendance-card-confirm").click();
     await adminPage
       .getByTestId("attendance-tab-confirmed")
-      .or(adminPage.getByRole("tab", { name: /Confirm/i }))
       .first()
       .click();
     await expect(
@@ -956,7 +947,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
       await expect(select).toBeEnabled();
       await select.click();
       await ownerPage.getByRole("option", { name: /^3/ }).click();
-      await expect(ownerPage.getByRole("row")).toHaveCount(4);
+      await expect(ownerPage.getByTestId(/^schedule-match-/)).toHaveCount(3);
 
       const homeSelect = ownerPage.getByTestId("home-select-0");
       const awaySelect = ownerPage.getByTestId("away-select-0");
@@ -1090,7 +1081,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await page
       .getByTestId("pill-tab-standings")
-      .or(page.getByTestId("go-to-standings-button"))
       .or(page.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
       .first()
       .click();
@@ -1184,7 +1174,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await page
       .getByTestId("pill-tab-standings")
-      .or(page.getByTestId("go-to-standings-button"))
       .or(page.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
       .first()
       .click();
@@ -1208,7 +1197,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
       .getByTestId(/^voting-card-/)
       .filter({ hasText: gkName });
     await expect(
-      gkCard.getByText(/Desativar|Disable|Desabilitar/i),
+      gkCard.getByText(/Fora da votação|Not being rated/i),
     ).toBeVisible({ timeout: 10000 });
 
     await gkCard.getByRole("button", { name: /Habilitar|Enable/i }).click();
@@ -1310,7 +1299,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     await adminPage
       .getByTestId("pill-tab-standings")
-      .or(adminPage.getByTestId("go-to-standings-button"))
       .or(adminPage.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
       .first()
       .click();
@@ -1335,7 +1323,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     // Verify privacy: Player 2 (non-admin) must NOT see who voted sidebar lists
     await expect(
-      p2Page.getByText(/privacidade|privacy|confidenci/i).first(),
+      p2Page.getByText(/Só admins veem os nomes|Only admins/i).first(),
     ).toBeVisible();
     await expect(
       p2Page.getByText(new RegExp(`Aguardando \\(\\d+\\)|Já votaram \\(\\d+\\)|Already Voted \\(\\d+\\)`, "i")),
@@ -1416,13 +1404,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
       .or(page.getByRole("tab", { name: /Linha do Tempo|Timeline|Súmula/i }))
       .click();
 
-    // Intercept window.alert
-    let dialogMessage = "";
-    page.on("dialog", async (dialog) => {
-      dialogMessage = dialog.message();
-      await dialog.accept();
-    });
-
     // Grant clipboard read/write permission to browser context
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
@@ -1432,8 +1413,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
       .or(page.getByRole("button", { name: /Copiar Tabela|Copy Table/i }))
       .click();
 
-    // Verify the alert dialog was triggered with success message
-    await expect.poll(() => dialogMessage).toMatch(/copiada|copied/i);
+    await expect(page.getByRole("alert")).toContainText(/copiada|copied/i);
 
     // Verify clipboard content
     const clipboardText = await page.evaluate(() =>
@@ -1645,7 +1625,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
     // 2. Verify Standings shows the initial draw (both teams have 1 point, 1 draw)
     await page
       .getByTestId("pill-tab-standings")
-      .or(page.getByTestId("go-to-standings-button"))
       .or(page.getByRole("tab", { name: /Classificação|Standings|TABELA/i }))
       .first()
       .click();
@@ -1656,7 +1635,6 @@ test.describe("Pelada Lifecycle & Matches", () => {
     // 3. Return to Dashboard tab, score a goal for home team to establish a winner
     await page
       .getByTestId("pill-tab-live")
-      .or(page.getByTestId("go-to-live-button"))
       .or(page.getByRole("tab", { name: /Dashboard|Partidas|AO VIVO/i }))
       .first()
       .click();
@@ -1675,7 +1653,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     await expect(page.getByTestId("assist-select-dialog")).toBeVisible();
     await page.getByTestId("without-assistance-option").click();
     await dashPromise;
-    await expect(page.getByTestId("match-score-display")).toHaveText(/1[\s\S]*0/);
+    await expect(page.getByTestId("match-score-display")).toHaveText(/1×0|0×1/);
 
     // 4. End match #1
     await page.getByTestId("end-match-button").click();
@@ -1736,7 +1714,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     await expect(page.getByTestId("match-finished-title")).not.toBeVisible({
       timeout: 10000,
     });
-    await expect(page.getByText(/Campeão|Champion/i)).toBeVisible({
+    await expect(page.getByText(/Campeão|Champion/i).first()).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByTestId("standings-table")).toBeVisible();
@@ -1995,7 +1973,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
 
     // Fetch matches via API and finish the 3 group matches
     const dashRes = await page.request.get(
-      `http://localhost:8000/api/peladas/${peladaId}/dashboard-data`,
+      `/api/peladas/${peladaId}/dashboard-data`,
     );
     expect(dashRes.ok()).toBeTruthy();
     const dashData = await dashRes.json();
@@ -2004,7 +1982,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     for (let i = 0; i < dashData.matches.length; i++) {
       const m = dashData.matches[i];
       const scoreRes = await page.request.put(
-        `http://localhost:8000/api/matches/${m.id}/score`,
+        `/api/matches/${m.id}/score`,
         {
           data: {
             home_score: i === 0 ? 2 : 1,
@@ -2123,7 +2101,7 @@ test.describe("Pelada Lifecycle & Matches", () => {
     });
     await rotationSelect.click();
     await page
-      .getByRole("option", { name: /Fila de Próximo Misturado/i })
+      .getByRole("option", { name: /Fila de jogadores|Player queue/i })
       .click();
     await page.getByTestId("wizard-next-to-teams").click();
     await expect(page).toHaveURL(new RegExp(`/peladas/${peladaId}$`), {
