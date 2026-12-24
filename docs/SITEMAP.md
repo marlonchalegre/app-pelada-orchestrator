@@ -41,6 +41,7 @@ sempre que uma rota ou fluxo mudar.
 | `/peladas/:id/voting` | Votação MVP | `features/peladas/pages/PeladaVotingPage.tsx` | Voto por jogador |
 | `/peladas/:id/results` | Resultado da votação | `features/peladas/pages/PeladaVotingResultsPage.tsx` | Pódio, ranking, transparência |
 | `/profile` | Minha ficha | `features/user/pages/UserProfilePage.tsx` | Habilidades, presença, histórico |
+| `/year-review/:year` | Retrospectiva do ano | `features/review/pages/YearReviewPage.tsx` | Tela cheia em formato de stories; o convite aparece na Home e na ficha em dezembro e janeiro |
 | `/admin` | Painel de administração | `features/admin/pages/AdminPanelPage.tsx` | Somente super admin |
 | `*` | Página não encontrada | `shared/pages/NotFoundPage.tsx` | Qualquer rota desconhecida |
 
@@ -124,6 +125,8 @@ Gestão do grupo: Criar pelada ─▶ /peladas/:id/attendance  (lista aberta)
 
 ```
 /profile (Minha ficha)
+ ├─ compartilhar carta (story ou imagem sem fundo)
+ ├─ retrospectiva (dezembro e janeiro) ──▶ /year-review/:year
  ├─ habilidades (barras)
  ├─ presença · últimas 12 semanas
  ├─ estatísticas por grupo/esporte
