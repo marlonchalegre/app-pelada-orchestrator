@@ -72,6 +72,26 @@ test.describe("New UI Features: Control Panel and Player Movement", () => {
     // (Wait for any potential loading or toast if applicable)
   });
 
+  test("draws balanced teams and opens the performance report", async ({ page }) => {
+    await page.getByTestId("algo-balanced").getByRole("radio").check();
+    const drought = page.getByRole("switch", { name: /sem título|title drought/i });
+    await expect(drought).not.toBeChecked();
+    await drought.check();
+    const response = page.waitForResponse((res) =>
+      res.url().endsWith("/teams/randomize") && res.request().method() === "POST",
+    );
+    await page.getByTestId("draw-again-button").click();
+    const draw = await response;
+    expect(draw.ok()).toBeTruthy();
+    expect(draw.request().postDataJSON()).toMatchObject({ favor_drought: true });
+    expect(await draw.json()).toMatchObject({
+      algorithm: "balanced",
+      justification: { metrics: { priority: [] } },
+    });
+    await expect(page.getByTestId("draw-report-team-0")).toBeVisible();
+    await page.getByTestId("close-draw-report-button").click();
+  });
+
   test("should move player between bench and teams via action menu", async ({
     page,
   }) => {
@@ -216,6 +236,13 @@ test.describe("New UI Features: Control Panel and Player Movement", () => {
 
     // 6. Perform swap
     await dialog.getByRole("button", { name: player2Name }).click();
+
+    // Swapping two one-player teams only reverses the same differences.
+    await expect(dialog.getByRole("table")).toHaveCount(2);
+    await expect(
+      dialog.getByText(/equilíbrio geral muda pouco|little effect on overall balance/i),
+    ).toBeVisible();
+    await dialog.getByTestId("confirm-swap").click();
 
     // 7. Verify positions swapped
     await expect(
